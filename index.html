@@ -11,17 +11,40 @@ body{margin:0;background:#111114;color:#eee;font:16px/1.4 -apple-system,system-u
 @media(min-width:900px){.wrap{grid-template-columns:1.2fr 1fr;align-items:start}.pv{position:sticky;top:12px}}
 .card{background:#1d1d22;border:1px solid #333;border-radius:14px;padding:12px;margin-bottom:12px}
 h2{font-size:13px;margin:0 0 8px;color:#9a9aa5;text-transform:uppercase;letter-spacing:.04em}
-button,.btn{background:#7c6cff;color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:600;min-height:44px;touch-action:manipulation;display:inline-block;cursor:pointer;text-decoration:none}
+button,.btn{background:#7c6cff;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;min-height:44px;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none}
 button.sec,.btn.sec{background:#2c2c33;border:1px solid #444}
 button.danger{background:#d94848}
 button.sm{padding:6px 10px;min-height:36px}
 button:disabled{opacity:.45}
+.ico{width:18px;height:18px;flex-shrink:0;display:inline-block}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
 canvas{width:100%;display:block;background:#000;border-radius:10px}
 textarea,input,select{background:#111114;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font:inherit;width:100%}
 textarea{min-height:130px}
-label{display:block;font-size:14px;margin-top:10px}label b{float:right;font-weight:400;color:#9a9aa5}
-input[type=range]{padding:0;accent-color:#7c6cff}
+label{display:block;font-size:14px;margin-top:12px}
+label b{float:right;font-weight:500;color:#b8b8c4}
+
+/* Крупные ползунки для сенсорного экрана */
+input[type=range]{
+ -webkit-appearance:none;appearance:none;width:100%;height:34px;
+ background:transparent;border:0;padding:0;margin:4px 0;cursor:pointer
+}
+input[type=range]::-webkit-slider-runnable-track{
+ height:8px;border-radius:999px;background:#32323b;border:1px solid #444
+}
+input[type=range]::-webkit-slider-thumb{
+ -webkit-appearance:none;appearance:none;width:28px;height:28px;border-radius:50%;
+ background:#7c6cff;border:2px solid #fff;margin-top:-11px;
+ box-shadow:0 2px 6px rgba(0,0,0,.45)
+}
+input[type=range]::-moz-range-track{
+ height:8px;border-radius:999px;background:#32323b;border:1px solid #444
+}
+input[type=range]::-moz-range-thumb{
+ width:28px;height:28px;border-radius:50%;background:#7c6cff;border:2px solid #fff;
+ box-shadow:0 2px 6px rgba(0,0,0,.45)
+}
+
 #big{width:100%;font-size:22px;min-height:76px;margin-top:6px}
 #nx{font-size:14px;color:#9a9aa5;min-height:20px;text-align:center}
 #list{max-height:300px;overflow:auto}
@@ -29,8 +52,8 @@ input[type=range]{padding:0;accent-color:#7c6cff}
 .li.cur{background:#2c2760;border-radius:8px}
 .li input{padding:6px}
 .hint{font-size:13px;color:#9a9aa5;margin:6px 0 0}
-progress{width:100%}
-a.dl{display:block;text-align:center;margin-top:8px}
+progress{width:100%;height:10px;accent-color:#7c6cff}
+a.dl{display:flex;width:100%;margin-top:8px}
 </style>
 </head>
 <body>
@@ -38,11 +61,15 @@ a.dl{display:block;text-align:center;margin-top:8px}
 <div class="pv">
  <div class="card">
   <canvas id="cv" width="1280" height="720"></canvas>
-  <div class="row"><button id="pp" class="sec">▶</button><input id="seek" type="range" min="0" max="1000" value="0" style="flex:1;width:auto"><span id="tm">0:00</span></div>
+  <div class="row">
+   <button id="pp" class="sec" aria-label="Воспроизвести или пауза"></button>
+   <input id="seek" type="range" min="0" max="1000" value="0" style="flex:1;width:auto">
+   <span id="tm">0:00</span>
+  </div>
  </div>
  <div class="card">
   <h2>Экспорт</h2>
-  <button id="exp" style="width:100%">⏺ Записать и скачать видео</button>
+  <button id="exp" style="width:100%"></button>
   <progress id="pr" value="0" max="1" style="display:none;margin-top:8px"></progress>
   <p class="hint" id="st">Запись идёт в реальном времени (по длине аудио). Не блокируйте экран и не сворачивайте Safari.</p>
   <div id="res"></div>
@@ -55,8 +82,16 @@ a.dl{display:block;text-align:center;margin-top:8px}
   <label>Фон
    <select id="bgm"><option value="v">Видео из файла</option><option value="b">Чисто чёрный #000000 16:9 (для PIP)</option></select>
   </label>
-  <div class="row"><label class="btn sec" style="margin:0">🎞 Видео<input id="vf" type="file" accept="video/*" hidden></label>
-  <label class="btn sec" style="margin:0">🎵 Аудио (MP3/M4A)<input id="af" type="file" accept="audio/*,.mp3,.m4a" hidden></label></div>
+  <div class="row">
+   <label class="btn sec" style="margin:0">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 8h5M2 16h5M17 8h5M17 16h5"/></svg>
+    Видео<input id="vf" type="file" accept="video/*" hidden>
+   </label>
+   <label class="btn sec" style="margin:0">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    Аудио (MP3/M4A)<input id="af" type="file" accept="audio/*,.mp3,.m4a" hidden>
+   </label>
+  </div>
   <p class="hint" id="mi">Файлы не выбраны</p>
  </div>
 
@@ -64,15 +99,43 @@ a.dl{display:block;text-align:center;margin-top:8px}
   <h2>2. Текст</h2>
   <textarea id="tx" placeholder="Вставьте текст песни — каждая строчка с новой строки"></textarea>
   <div class="row">
-   <label class="btn sec" style="margin:0">📄 Импорт .srt<input id="sf" type="file" accept=".srt,text/plain" hidden></label>
-   <button id="esrt" class="sec">💾 Скачать .srt</button>
+   <label class="btn sec" style="margin:0">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Импорт .srt<input id="sf" type="file" accept=".srt,text/plain" hidden>
+   </label>
+   <button id="esrt" class="sec">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Скачать .srt
+   </button>
+   <button id="clr" class="sec">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    Сбросить
+   </button>
   </div>
+  <p class="hint" id="sv">Автосохранение включено</p>
  </div>
 
  <div class="card">
   <h2>3. Синхронизация по клику</h2>
-  <div class="row"><button id="s0" class="sec">▶ Начать с начала</button><button id="sb" class="sec">↩ Назад</button><button id="s1" class="sec">■ Стоп</button></div>
-  <div id="nx">Нажмите «Начать», затем жмите кнопку (или пробел) в начале каждой строки</div>
+  <div class="row">
+   <button id="sc">
+    <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+    Продолжить
+   </button>
+   <button id="s0" class="sec">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+    С начала
+   </button>
+   <button id="sb" class="sec">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+    Назад
+   </button>
+   <button id="s1" class="sec">
+    <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+    Стоп
+   </button>
+  </div>
+  <div id="nx">Нажмите «Продолжить» или «С начала», затем жмите кнопку (или пробел) в начале каждой строки</div>
   <button id="big">Следующая строка</button>
   <h2 style="margin-top:14px">Таймкоды (м:сс.с) — можно править</h2>
   <div id="list"></div>
@@ -101,7 +164,18 @@ const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
 const V=document.createElement('video'),A=document.createElement('audio');
 for(const e of[V,A]){e.preload='auto';e.playsInline=true;e.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.appendChild(e)}
 V.muted=true;V.loop=true;
-let L=[],sy=-1,rec=false,mrRef=null,AC,hasV=false,hasA=false;
+const STORE_KEY='karaoke_app_state_v1';
+const ICO={
+ play:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+ pause:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+ rec:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>',
+ stop:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>',
+ dl:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+};
+$('pp').innerHTML=ICO.play;
+$('exp').innerHTML=ICO.rec+' Записать и скачать видео';
+
+let L=[],sy=-1,rec=false,mrRef=null,AC,hasV=false,hasA=false,lastPlaying=null;
 const S={md:'k',ad:.25,sz:5.5,mg:18,un:.4,ac:.85,sh:.6};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const fmt=t=>t==null?'':Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
@@ -114,12 +188,42 @@ const master=()=>hasA?A:(hasV?V:null);
 const useV=()=>$('bgm').value==='v'&&hasV;
 function msg(t){$('st').textContent=t}
 
+// ---------- автосохранение
+function saveState(){
+ try{
+  const data={
+   tx:$('tx').value,
+   L:L,
+   bgm:$('bgm').value,
+   style:{md:$('md').value,ad:$('ad').value,sz:$('sz').value,mg:$('mg').value,ac:$('ac').value,un:$('un').value,sh:$('sh').value}
+  };
+  localStorage.setItem(STORE_KEY,JSON.stringify(data));
+  const done=L.filter(l=>l.t!=null).length;
+  $('sv').textContent=L.length?`Сохранено (размечено ${done} из ${L.length} строк)`:'Автосохранение включено';
+ }catch(e){}
+}
+function loadState(){
+ try{
+  const raw=localStorage.getItem(STORE_KEY);
+  if(!raw)return;
+  const d=JSON.parse(raw);
+  if(d.bgm)$('bgm').value=d.bgm;
+  if(d.style){
+   for(const k of['md','ad','sz','mg','ac','un','sh']){
+    if(d.style[k]!=null&&$(k))$(k).value=d.style[k];
+   }
+  }
+  if(typeof d.tx==='string')$('tx').value=d.tx;
+  if(Array.isArray(d.L))L=d.L;
+ }catch(e){}
+}
+
 // ---------- медиа
 $('vf').onchange=e=>{const f=e.target.files[0];if(!f)return;V.src=URL.createObjectURL(f);hasV=true;info()};
 $('af').onchange=e=>{const f=e.target.files[0];if(!f)return;A.src=URL.createObjectURL(f);hasA=true;info()};
 V.onloadedmetadata=()=>{size();info()};A.onloadedmetadata=info;
-$('bgm').onchange=size;
-function info(){$('mi').textContent=(hasV?'Видео ✓  ':'Видео —  ')+(hasA?'Аудио ✓':'Аудио —')+(hasA?'':hasV?' (звук возьмётся из видео)':'');upd()}
+$('bgm').onchange=()=>{size();saveState()};
+function info(){$('mi').textContent=(hasV?'Видео: загружено · ':'Видео: нет · ')+(hasA?'Аудио: загружено':'Аудио: нет')+(hasA?'':hasV?' (звук возьмётся из видео)':'');upd(false)}
 function size(){
  let w=1280,h=720;
  if(useV()&&V.videoWidth){const k=Math.min(1,1280/Math.max(V.videoWidth,V.videoHeight));w=Math.round(V.videoWidth*k/2)*2;h=Math.round(V.videoHeight*k/2)*2}
@@ -144,13 +248,17 @@ async function play(){
 }
 function pause(){A.pause();V.pause()}
 $('pp').onclick=()=>{const m=master();if(!m)return msg('Сначала выберите аудио или видео');m.paused?play():pause()};
-setInterval(()=>$('pp').textContent=(master()&&!master().paused)?'⏸':'▶',200);
+setInterval(()=>{
+ const playing=Boolean(master()&&!master().paused);
+ if(playing!==lastPlaying){lastPlaying=playing;$('pp').innerHTML=playing?ICO.pause:ICO.play}
+},200);
 $('seek').oninput=e=>{const m=master();if(m&&m.duration)seekTo(e.target.value/1000*m.duration)};
 
 // ---------- текст и SRT
 function fromText(){
  const a=$('tx').value.split('\n').map(s=>s.trim()).filter(Boolean);
- L=a.map((x,i)=>({x,t:L[i]?L[i].t:null,e:L[i]?L[i].e:null}));rl();
+ L=a.map((x,i)=>({x,t:L[i]?L[i].t:null,e:L[i]?L[i].e:null}));
+ rl();saveState();
 }
 $('tx').oninput=fromText;
 $('sf').onchange=async e=>{
@@ -162,7 +270,8 @@ $('sf').onchange=async e=>{
   const x=ls.slice(i+1).join(' ').replace(/<[^>]+>/g,'').trim();
   if(x&&m.length)out.push({x,t:m[0],e:m[1]??null});
  });
- L=out;$('tx').value=out.map(l=>l.x).join('\n');rl();
+ L=out;$('tx').value=out.map(l=>l.x).join('\n');
+ rl();saveState();
 };
 $('esrt').onclick=()=>{
  const timed=L.filter(l=>l.t!=null);
@@ -177,33 +286,53 @@ $('esrt').onclick=()=>{
  a.href=URL.createObjectURL(new Blob(['\uFEFF'+srt],{type:'text/plain;charset=utf-8'}));
  a.download='subtitles.srt';a.click();
 };
+$('clr').onclick=()=>{
+ if(!confirm('Очистить текст и все сохранённые таймкоды?'))return;
+ L=[];sy=-1;$('tx').value='';
+ localStorage.removeItem(STORE_KEY);
+ rl();$('sv').textContent='Очищено';
+};
 function rl(){
  const b=$('list');b.innerHTML='';
  L.forEach((l,i)=>{
   const r=document.createElement('div');r.className='li'+(i===sy?' cur':'');
-  const g=document.createElement('button');g.className='sec sm';g.textContent='▶';
+  const g=document.createElement('button');g.className='sec sm';g.innerHTML=ICO.play;
   g.onclick=()=>{if(l.t!=null)seekTo(Math.max(0,l.t-.1))};
   const n=document.createElement('input');n.value=fmt(l.t);n.inputMode='decimal';n.placeholder='—';
-  n.onchange=()=>{l.t=parse(n.value);l.e=null;n.value=fmt(l.t)};
+  n.onchange=()=>{l.t=parse(n.value);l.e=null;n.value=fmt(l.t);saveState()};
   const s=document.createElement('span');s.textContent=l.x;
   r.append(g,n,s);b.append(r);
+  if(i===sy)r.scrollIntoView({block:'nearest'});
  });
- $('nx').textContent=sy>=0&&L[sy]?'Далее: '+L[sy].x:(L.length?'Нажмите «Начать с начала»':'Сначала добавьте текст');
+ const done=L.filter(l=>l.t!=null).length;
+ $('nx').textContent=sy>=0&&L[sy]?'Далее: '+L[sy].x:(L.length?(done&&done<L.length?`Размечено ${done} из ${L.length} — нажмите «Продолжить»`:'Нажмите «Продолжить» или «С начала»'):'Сначала добавьте текст');
 }
 
 // ---------- синхронизация
-$('s0').onclick=async()=>{
- if(!master())return msg('Для синхронизации нужно аудио');
+$('sc').onclick=async()=>{
+ if(!master())return msg('Для синхронизации выберите аудио (или видео)');
  if(!L.length)return msg('Сначала добавьте текст');
- L.forEach(l=>{l.t=null;l.e=null});sy=0;seekTo(0);rl();await play();
+ let idx=L.findIndex(l=>l.t==null);
+ if(idx<0){msg('Все строки уже размечены! Для перезаписи нажмите «С начала».');return}
+ sy=idx;
+ let startT=0;
+ for(let i=idx-1;i>=0;i--){
+  if(L[i].t!=null){startT=Math.max(0,L[i].t-2);break}
+ }
+ seekTo(startT);rl();await play();
+};
+$('s0').onclick=async()=>{
+ if(!master())return msg('Для синхронизации выберите аудио (или видео)');
+ if(!L.length)return msg('Сначала добавьте текст');
+ L.forEach(l=>{l.t=null;l.e=null});sy=0;seekTo(0);rl();saveState();await play();
 };
 $('s1').onclick=()=>{sy=-1;pause();rl()};
-$('sb').onclick=()=>{if(sy>0){sy--;L[sy].t=null;rl()}};
+$('sb').onclick=()=>{if(sy>0){sy--;L[sy].t=null;rl();saveState()}};
 function tap(){
  if(sy<0||!master())return;
  L[sy].t=master().currentTime;sy++;
  if(sy>=L.length){sy=-1;pause()}
- rl();
+ rl();saveState();
 }
 $('big').onpointerdown=e=>{e.preventDefault();tap()};
 addEventListener('keydown',e=>{
@@ -211,7 +340,7 @@ addEventListener('keydown',e=>{
 });
 
 // ---------- стиль
-function upd(){
+function upd(doSave=true){
  S.md=$('md').value;
  S.ad=+$('ad').value;
  S.sz=+$('sz').value;
@@ -225,8 +354,14 @@ function upd(){
  $('v4').textContent=Math.round(S.ac*100)+'%';
  $('v5').textContent=Math.round(S.sh*100)+'%';
  $('v6').textContent=S.ad.toFixed(2)+' с';
+ if(doSave)saveState();
 }
-['md','ad','sz','mg','un','ac','sh'].forEach(i=>$(i).oninput=upd);upd();
+['md','ad','sz','mg','un','ac','sh'].forEach(i=>$(i).oninput=()=>upd(true));
+
+loadState();
+upd(false);
+rl();
+saveState();
 
 // ---------- отрисовка
 function active(now,dur){
@@ -254,7 +389,6 @@ function draw(){
  if(useV()&&V.readyState>=2)ctx.drawImage(V,0,0,W,H);
 
  let a=active(now,m&&m.duration);
- // Превью стиля, когда запись не идёт, плеер на паузе и нет активной строки
  if(!a&&!rec&&(!m||m.paused)){
   const sample=L.length?L[0].x:'Пример текста субтитров';
   a={l:{x:sample},t:now-1,end:now+5,p:.55,preview:true};
@@ -340,18 +474,18 @@ $('exp').onclick=async()=>{
  mr.onstop=()=>{
   clearInterval(iv);try{n.disconnect(dest)}catch(e){}
   m.onended=null;rec=false;mrRef=null;
-  $('exp').textContent='⏺ Записать и скачать видео';$('exp').classList.remove('danger');
+  $('exp').innerHTML=ICO.rec+' Записать и скачать видео';$('exp').classList.remove('danger');
   $('pr').style.display='none';
   const ext=mime.includes('mp4')?'mp4':'webm',url=URL.createObjectURL(new Blob(ch,{type:mime.split(';')[0]}));
   $('res').innerHTML='';
   const vv=document.createElement('video');vv.src=url;vv.controls=true;vv.playsInline=true;vv.style.cssText='width:100%;margin-top:8px;border-radius:10px';
-  const a=document.createElement('a');a.href=url;a.download='karaoke.'+ext;a.className='btn dl';a.textContent='⬇ Скачать karaoke.'+ext;
+  const a=document.createElement('a');a.href=url;a.download='karaoke.'+ext;a.className='btn dl';a.innerHTML=ICO.dl+' Скачать karaoke.'+ext;
   $('res').append(a,vv);
   msg(ext==='mp4'?'Готово! Формат MP4.':'Готово, но браузер записал WebM (MP4 недоступен).');
  };
  m.onended=()=>{if(rec)setTimeout(()=>{pause();mr.state!=='inactive'&&mr.stop()},400)};
  rec=true;
- $('exp').textContent='⏹ Остановить запись';$('exp').classList.add('danger');
+ $('exp').innerHTML=ICO.stop+' Остановить запись';$('exp').classList.add('danger');
  $('pr').style.display='block';msg('Идёт запись… ждите конца трека.');
  const iv=setInterval(()=>$('pr').value=m.currentTime/m.duration,200);
  seekTo(0);mr.start();play();
