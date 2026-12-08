@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Караоке-субтитры</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#111114;color:#eee;font:16px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{display:grid;grid-template-columns:1fr;gap:12px;padding:12px;max-width:1300px;margin:0 auto}
+@media(min-width:900px){.wrap{grid-template-columns:1.2fr 1fr;align-items:start}.pv{position:sticky;top:12px}}
+.card{background:#1d1d22;border:1px solid #333;border-radius:14px;padding:12px;margin-bottom:12px}
+h2{font-size:13px;margin:0 0 8px;color:#9a9aa5;text-transform:uppercase;letter-spacing:.04em}
+button,.btn{background:#7c6cff;color:#fff;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:600;min-height:44px;touch-action:manipulation;display:inline-block;cursor:pointer;text-decoration:none}
+button.sec,.btn.sec{background:#2c2c33;border:1px solid #444}
+button.danger{background:#d94848}
+button.sm{padding:6px 10px;min-height:36px}
+button:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+canvas{width:100%;display:block;background:#000;border-radius:10px}
+textarea,input,select{background:#111114;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font:inherit;width:100%}
+textarea{min-height:130px}
+label{display:block;font-size:14px;margin-top:10px}label b{float:right;font-weight:400;color:#9a9aa5}
+input[type=range]{padding:0;accent-color:#7c6cff}
+#big{width:100%;font-size:22px;min-height:76px;margin-top:6px}
+#nx{font-size:14px;color:#9a9aa5;min-height:20px;text-align:center}
+#list{max-height:300px;overflow:auto}
+.li{display:grid;grid-template-columns:44px 90px 1fr;gap:8px;align-items:center;padding:3px 0;font-size:14px}
+.li.cur{background:#2c2760;border-radius:8px}
+.li input{padding:6px}
+.hint{font-size:13px;color:#9a9aa5;margin:6px 0 0}
+progress{width:100%}
+a.dl{display:block;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="pv">
+ <div class="card">
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <div class="row"><button id="pp" class="sec">▶</button><input id="seek" type="range" min="0" max="1000" value="0" style="flex:1;width:auto"><span id="tm">0:00</span></div>
+ </div>
+ <div class="card">
+  <h2>Экспорт</h2>
+  <button id="exp" style="width:100%">⏺ Записать и скачать видео</button>
+  <progress id="pr" value="0" max="1" style="display:none;margin-top:8px"></progress>
+  <p class="hint" id="st">Запись идёт в реальном времени (по длине аудио). Не блокируйте экран и не сворачивайте Safari.</p>
+  <div id="res"></div>
+ </div>
+</div>
+
+<div>
+ <div class="card">
+  <h2>1. Медиа</h2>
+  <label>Фон
+   <select id="bgm"><option value="v">Видео из файла</option><option value="b">Чисто чёрный #000000 16:9 (для PIP)</option></select>
+  </label>
+  <div class="row"><label class="btn sec" style="margin:0">🎞 Видео<input id="vf" type="file" accept="video/*" hidden></label>
+  <label class="btn sec" style="margin:0">🎵 Аудио (MP3/M4A)<input id="af" type="file" accept="audio/*,.mp3,.m4a" hidden></label></div>
+  <p class="hint" id="mi">Файлы не выбраны</p>
+ </div>
+
+ <div class="card">
+  <h2>2. Текст</h2>
+  <textarea id="tx" placeholder="Вставьте текст песни — каждая строчка с новой строки"></textarea>
+  <div class="row">
+   <label class="btn sec" style="margin:0">📄 Импорт .srt<input id="sf" type="file" accept=".srt,text/plain" hidden></label>
+   <button id="esrt" class="sec">💾 Скачать .srt</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>3. Синхронизация по клику</h2>
+  <div class="row"><button id="s0" class="sec">▶ Начать с начала</button><button id="sb" class="sec">↩ Назад</button><button id="s1" class="sec">■ Стоп</button></div>
+  <div id="nx">Нажмите «Начать», затем жмите кнопку (или пробел) в начале каждой строки</div>
+  <button id="big">Следующая строка</button>
+  <h2 style="margin-top:14px">Таймкоды (м:сс.с) — можно править</h2>
+  <div id="list"></div>
+ </div>
+
+ <div class="card">
+  <h2>4. Стиль</h2>
+  <label>Анимация строк<select id="md">
+   <option value="f">1. Плавное появление и исчезновение (Fade)</option>
+   <option value="k" selected>2. Караоке-заливка слева направо + Fade</option>
+   <option value="s">3. Плавный выезд снизу вверх (Slide Up + Fade)</option>
+   <option value="z">4. Лёгкое увеличение (Zoom In + Fade)</option>
+   <option value="n">5. Без анимации (резкая смена)</option>
+  </select></label>
+  <label>Длительность анимации <b id="v6"></b><input id="ad" type="range" min=".1" max=".6" step=".05" value=".25"></label>
+  <label>Размер шрифта <b id="v1"></b><input id="sz" type="range" min="3" max="10" step=".1" value="5.5"></label>
+  <label>Отступ от низа <b id="v2"></b><input id="mg" type="range" min="0" max="40" step="1" value="18"></label>
+  <label>Непрозрачность активного текста <b id="v4"></b><input id="ac" type="range" min="0" max="100" value="85"></label>
+  <label>Непрозрачность непропетого (караоке) <b id="v3"></b><input id="un" type="range" min="0" max="100" value="40"></label>
+  <label>Непрозрачность тени <b id="v5"></b><input id="sh" type="range" min="0" max="100" value="60"></label>
+ </div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+const V=document.createElement('video'),A=document.createElement('audio');
+for(const e of[V,A]){e.preload='auto';e.playsInline=true;e.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.appendChild(e)}
+V.muted=true;V.loop=true;
+let L=[],sy=-1,rec=false,mrRef=null,AC,hasV=false,hasA=false;
+const S={md:'k',ad:.25,sz:5.5,mg:18,un:.4,ac:.85,sh:.6};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=t=>t==null?'':Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
+const fmtSrt=t=>{
+ const ms=Math.round((t%1)*1000),s=Math.floor(t)%60,m=Math.floor(t/60)%60,h=Math.floor(t/3600);
+ return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ms).padStart(3,'0')}`;
+};
+const parse=s=>{s=s.trim();if(!s)return null;const p=s.split(':'),n=p.length>1?(+p[0])*60+parseFloat(p[1]):parseFloat(p[0]);return isNaN(n)?null:n};
+const master=()=>hasA?A:(hasV?V:null);
+const useV=()=>$('bgm').value==='v'&&hasV;
+function msg(t){$('st').textContent=t}
+
+// ---------- медиа
+$('vf').onchange=e=>{const f=e.target.files[0];if(!f)return;V.src=URL.createObjectURL(f);hasV=true;info()};
+$('af').onchange=e=>{const f=e.target.files[0];if(!f)return;A.src=URL.createObjectURL(f);hasA=true;info()};
+V.onloadedmetadata=()=>{size();info()};A.onloadedmetadata=info;
+$('bgm').onchange=size;
+function info(){$('mi').textContent=(hasV?'Видео ✓  ':'Видео —  ')+(hasA?'Аудио ✓':'Аудио —')+(hasA?'':hasV?' (звук возьмётся из видео)':'');upd()}
+function size(){
+ let w=1280,h=720;
+ if(useV()&&V.videoWidth){const k=Math.min(1,1280/Math.max(V.videoWidth,V.videoHeight));w=Math.round(V.videoWidth*k/2)*2;h=Math.round(V.videoHeight*k/2)*2}
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+}
+function node(m){
+ AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ if(!m._n){m._n=AC.createMediaElementSource(m);m._n.connect(AC.destination)}
+ return m._n;
+}
+function seekTo(t){
+ const m=master();if(!m)return;
+ m.currentTime=t;
+ if(m===A&&hasV&&V.duration)V.currentTime=t%V.duration;
+}
+async function play(){
+ const m=master();if(!m)return msg('Сначала выберите аудио или видео');
+ try{node(m);if(AC.state!=='running')await AC.resume()}catch(e){}
+ V.loop=(m===A);V.muted=(m===A);
+ if(m===A&&hasV&&V.duration){V.currentTime=A.currentTime%V.duration;V.play().catch(()=>{})}
+ m.play().catch(()=>{});
+}
+function pause(){A.pause();V.pause()}
+$('pp').onclick=()=>{const m=master();if(!m)return msg('Сначала выберите аудио или видео');m.paused?play():pause()};
+setInterval(()=>$('pp').textContent=(master()&&!master().paused)?'⏸':'▶',200);
+$('seek').oninput=e=>{const m=master();if(m&&m.duration)seekTo(e.target.value/1000*m.duration)};
+
+// ---------- текст и SRT
+function fromText(){
+ const a=$('tx').value.split('\n').map(s=>s.trim()).filter(Boolean);
+ L=a.map((x,i)=>({x,t:L[i]?L[i].t:null,e:L[i]?L[i].e:null}));rl();
+}
+$('tx').oninput=fromText;
+$('sf').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ const out=[];
+ (await f.text()).replace(/\r/g,'').split(/\n\n+/).forEach(b=>{
+  const ls=b.split('\n'),i=ls.findIndex(l=>l.includes('-->'));if(i<0)return;
+  const m=[...ls[i].matchAll(/(\d+):(\d+):(\d+)[,.](\d+)/g)].map(x=>+x[1]*3600+ +x[2]*60+ +x[3]+ +('0.'+x[4]));
+  const x=ls.slice(i+1).join(' ').replace(/<[^>]+>/g,'').trim();
+  if(x&&m.length)out.push({x,t:m[0],e:m[1]??null});
+ });
+ L=out;$('tx').value=out.map(l=>l.x).join('\n');rl();
+};
+$('esrt').onclick=()=>{
+ const timed=L.filter(l=>l.t!=null);
+ if(!timed.length)return msg('Сначала расставьте таймкоды');
+ const dur=(master()&&master().duration)||1e9;
+ const srt=timed.map((l,i)=>{
+  const next=timed[i+1]?timed[i+1].t:Math.min(l.t+4,dur);
+  const end=l.e!=null?l.e:next;
+  return `${i+1}\n${fmtSrt(l.t)} --> ${fmtSrt(Math.max(l.t+.2,end))}\n${l.x}\n`;
+ }).join('\n');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['\uFEFF'+srt],{type:'text/plain;charset=utf-8'}));
+ a.download='subtitles.srt';a.click();
+};
+function rl(){
+ const b=$('list');b.innerHTML='';
+ L.forEach((l,i)=>{
+  const r=document.createElement('div');r.className='li'+(i===sy?' cur':'');
+  const g=document.createElement('button');g.className='sec sm';g.textContent='▶';
+  g.onclick=()=>{if(l.t!=null)seekTo(Math.max(0,l.t-.1))};
+  const n=document.createElement('input');n.value=fmt(l.t);n.inputMode='decimal';n.placeholder='—';
+  n.onchange=()=>{l.t=parse(n.value);l.e=null;n.value=fmt(l.t)};
+  const s=document.createElement('span');s.textContent=l.x;
+  r.append(g,n,s);b.append(r);
+ });
+ $('nx').textContent=sy>=0&&L[sy]?'Далее: '+L[sy].x:(L.length?'Нажмите «Начать с начала»':'Сначала добавьте текст');
+}
+
+// ---------- синхронизация
+$('s0').onclick=async()=>{
+ if(!master())return msg('Для синхронизации нужно аудио');
+ if(!L.length)return msg('Сначала добавьте текст');
+ L.forEach(l=>{l.t=null;l.e=null});sy=0;seekTo(0);rl();await play();
+};
+$('s1').onclick=()=>{sy=-1;pause();rl()};
+$('sb').onclick=()=>{if(sy>0){sy--;L[sy].t=null;rl()}};
+function tap(){
+ if(sy<0||!master())return;
+ L[sy].t=master().currentTime;sy++;
+ if(sy>=L.length){sy=-1;pause()}
+ rl();
+}
+$('big').onpointerdown=e=>{e.preventDefault();tap()};
+addEventListener('keydown',e=>{
+ if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();sy>=0?tap():$('pp').click()}
+});
+
+// ---------- стиль
+function upd(){
+ S.md=$('md').value;
+ S.ad=+$('ad').value;
+ S.sz=+$('sz').value;
+ S.mg=+$('mg').value;
+ S.un=$('un').value/100;
+ S.ac=$('ac').value/100;
+ S.sh=$('sh').value/100;
+ $('v1').textContent=S.sz.toFixed(1)+'%';
+ $('v2').textContent=S.mg+'%';
+ $('v3').textContent=Math.round(S.un*100)+'%';
+ $('v4').textContent=Math.round(S.ac*100)+'%';
+ $('v5').textContent=Math.round(S.sh*100)+'%';
+ $('v6').textContent=S.ad.toFixed(2)+' с';
+}
+['md','ad','sz','mg','un','ac','sh'].forEach(i=>$(i).oninput=upd);upd();
+
+// ---------- отрисовка
+function active(now,dur){
+ let k=-1;
+ for(let i=0;i<L.length;i++)if(L[i].t!=null&&L[i].t<=now)k=i;
+ if(k<0)return null;
+ const l=L[k];let nx=null;
+ for(let i=k+1;i<L.length;i++)if(L[i].t!=null){nx=L[i].t;break}
+ const end=l.e!=null?l.e:(nx!=null?nx:Math.min(l.t+5,dur||1e9));
+ if(now>=end)return null;
+ const fe=l.e!=null?l.e:Math.min(end,l.t+8);
+ return{l,t:l.t,end,p:clamp((now-l.t)/Math.max(.2,fe-l.t),0,1)};
+}
+function split2(t,W){
+ if(ctx.measureText(t).width<=W)return[t];
+ const a=t.split(' ');if(a.length<2)return[t];
+ let bi=1,bm=1e9;
+ for(let i=1;i<a.length;i++){const m=Math.max(ctx.measureText(a.slice(0,i).join(' ')).width,ctx.measureText(a.slice(i).join(' ')).width);if(m<bm){bm=m;bi=i}}
+ return[a.slice(0,bi).join(' '),a.slice(bi).join(' ')];
+}
+function draw(){
+ const W=cv.width,H=cv.height,m=master(),now=m?m.currentTime:0;
+ ctx.globalAlpha=1;ctx.shadowColor='transparent';
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ if(useV()&&V.readyState>=2)ctx.drawImage(V,0,0,W,H);
+
+ let a=active(now,m&&m.duration);
+ // Превью стиля, когда запись не идёт, плеер на паузе и нет активной строки
+ if(!a&&!rec&&(!m||m.paused)){
+  const sample=L.length?L[0].x:'Пример текста субтитров';
+  a={l:{x:sample},t:now-1,end:now+5,p:.55,preview:true};
+ }
+
+ if(a){
+  let fs=H*S.sz/100;
+  const font=s=>`800 ${s}px -apple-system,"SF Pro Display",system-ui,Helvetica,Arial,sans-serif`;
+  ctx.font=font(fs);
+  const maxW=W*.88;
+  let ls=split2(a.l.x,maxW),ws=ls.map(s=>ctx.measureText(s).width);
+  const k=Math.min(1,maxW/Math.max(...ws));
+  if(k<1){fs*=k;ctx.font=font(fs);ws=ls.map(s=>ctx.measureText(s).width)}
+  const lh=fs*1.25,bottom=H*(1-S.mg/100),top=bottom-lh*ls.length;
+  const cy=top+(lh*ls.length)/2;
+
+  const ad=Math.max(.05,S.ad);
+  const inP=a.preview?1:clamp((now-a.t)/ad,0,1);
+  const outP=a.preview?1:clamp((a.end-now)/ad,0,1);
+  const easeOut=1-Math.pow(1-inP,3);
+
+  let alpha=1,dy=0,sc=1;
+  if(S.md==='n'){alpha=1}
+  else if(S.md==='f'||S.md==='k'){alpha=Math.min(inP,outP)}
+  else if(S.md==='s'){alpha=Math.min(inP,outP);dy=(1-easeOut)*fs*.75}
+  else if(S.md==='z'){alpha=Math.min(inP,outP);sc=.88+.12*easeOut}
+
+  const p=S.md==='k'?a.p:1,total=ws.reduce((x,y)=>x+y,0),filled=p*total;
+
+  ctx.save();
+  ctx.translate(W/2,cy+dy);
+  ctx.scale(sc,sc);
+  ctx.translate(-W/2,-cy);
+
+  ctx.textBaseline='middle';ctx.textAlign='left';
+  ctx.shadowColor=S.sh>0?`rgba(0,0,0,${S.sh})`:'transparent';
+  ctx.shadowBlur=fs*.22;ctx.shadowOffsetY=fs*.05;
+  ctx.fillStyle='#fff';
+
+  let off=0;
+  ls.forEach((s,i)=>{
+   const y=top+lh*(i+.5),x0=W/2-ws[i]/2,part=clamp(filled-off,0,ws[i]);off+=ws[i];
+   const clip=(x,w,al)=>{
+    ctx.save();ctx.beginPath();ctx.rect(x,y-lh,w,lh*2);ctx.clip();
+    ctx.globalAlpha=clamp(al*alpha,0,1);
+    ctx.fillText(s,x0,y);ctx.restore();
+   };
+   if(part>0)clip(x0-fs,part+fs,S.ac);
+   if(part<ws[i])clip(x0+part,ws[i]-part+fs,S.un);
+  });
+  ctx.restore();
+  ctx.globalAlpha=1;ctx.shadowColor='transparent';
+ }
+ if(m&&m.duration){
+  if(!rec)$('seek').value=now/m.duration*1000;
+  $('tm').textContent=fmt(now)+' / '+fmt(m.duration);
+ }
+ requestAnimationFrame(draw);
+}
+draw();
+
+// ---------- экспорт
+$('exp').onclick=async()=>{
+ if(rec&&mrRef){
+  pause();if(mrRef.state!=='inactive')mrRef.stop();
+  return;
+ }
+ const m=master();
+ if(!m||!m.duration)return msg('Нужно аудио (или видео со звуком)');
+ if(!L.some(l=>l.t!=null))return msg('Сначала расставьте таймкоды');
+ const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+ const mime=window.MediaRecorder&&types.find(t=>MediaRecorder.isTypeSupported(t));
+ if(!mime)return msg('Этот браузер не поддерживает MediaRecorder');
+ pause();size();
+ const n=node(m);
+ try{await AC.resume()}catch(e){}
+ const dest=AC.createMediaStreamDestination();n.connect(dest);
+ const st=cv.captureStream(30);
+ dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+ const ch=[],mr=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:8e6});
+ mrRef=mr;
+ mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ mr.onstop=()=>{
+  clearInterval(iv);try{n.disconnect(dest)}catch(e){}
+  m.onended=null;rec=false;mrRef=null;
+  $('exp').textContent='⏺ Записать и скачать видео';$('exp').classList.remove('danger');
+  $('pr').style.display='none';
+  const ext=mime.includes('mp4')?'mp4':'webm',url=URL.createObjectURL(new Blob(ch,{type:mime.split(';')[0]}));
+  $('res').innerHTML='';
+  const vv=document.createElement('video');vv.src=url;vv.controls=true;vv.playsInline=true;vv.style.cssText='width:100%;margin-top:8px;border-radius:10px';
+  const a=document.createElement('a');a.href=url;a.download='karaoke.'+ext;a.className='btn dl';a.textContent='⬇ Скачать karaoke.'+ext;
+  $('res').append(a,vv);
+  msg(ext==='mp4'?'Готово! Формат MP4.':'Готово, но браузер записал WebM (MP4 недоступен).');
+ };
+ m.onended=()=>{if(rec)setTimeout(()=>{pause();mr.state!=='inactive'&&mr.stop()},400)};
+ rec=true;
+ $('exp').textContent='⏹ Остановить запись';$('exp').classList.add('danger');
+ $('pr').style.display='block';msg('Идёт запись… ждите конца трека.');
+ const iv=setInterval(()=>$('pr').value=m.currentTime/m.duration,200);
+ seekTo(0);mr.start();play();
+};
+</script>
+</body>
+</html>
