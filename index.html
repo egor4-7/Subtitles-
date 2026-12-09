@@ -138,9 +138,9 @@ summary{cursor:pointer;font-size:14px;color:#b8b8c4;font-weight:500}
   </div>
   <label class="chk"><input id="autotr" type="checkbox" checked> Сразу переводить распознанное аудио на русский</label>
   <details>
-   <summary>Настройка ИИ-распознавания (Groq API ключ)</summary>
-   <input id="gkey" type="password" placeholder="Вставьте бесплатный ключ gsk_... с console.groq.com" style="margin-top:8px">
-   <p class="hint">Ключ хранится только в вашем браузере. Нужен для распознавания аудиофайлов (Whisper Large v3, до 25 МБ) с автотаймкодами.</p>
+   <summary>Настройка ИИ (Google Gemini API ключ)</summary>
+   <input id="gkey" type="password" placeholder="Вставьте ключ AIza... с aistudio.google.com/apikey" style="margin-top:8px">
+   <p class="hint">Ключ хранится только в вашем браузере. Используется Google Gemini 2.5 Flash для распознавания аудио (MP3/M4A до 15 МБ) с таймкодами и перевода.</p>
   </details>
   <p class="hint" id="aist"></p>
   <div class="row" style="margin-top:10px">
@@ -210,7 +210,8 @@ const V=document.createElement('video'),A=document.createElement('audio');
 for(const e of[V,A]){e.preload='auto';e.playsInline=true;e.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.appendChild(e)}
 V.muted=true;V.loop=true;
 const STORE_KEY='karaoke_app_state_v1';
-const KEY_GROQ='karaoke_groq_key_v1';
+const KEY_GEMINI='karaoke_gemini_key_v1';
+const GEMINI_MODEL='gemini-2.5-flash';
 const ICO={
  play:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
  pause:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
@@ -264,7 +265,6 @@ function drawRulers(){
    cl.save();cl.translate(8,y+3);cl.fillText(String(dist),0,0);cl.restore();
   }
  }
- // Жёлтая метка текущего отступа снизу
  const gy=(1-S.mg/100)*h;
  cl.fillStyle='#f5d246';cl.fillRect(0,gy-1.5,22,3);
  $('guide').style.top=(100-S.mg)+'%';
@@ -295,7 +295,7 @@ function saveState(){
 }
 function loadState(){
  try{
-  const gk=localStorage.getItem(KEY_GROQ);if(gk)$('gkey').value=gk;
+  const gk=localStorage.getItem(KEY_GEMINI);if(gk)$('gkey').value=gk;
   const raw=localStorage.getItem(STORE_KEY);
   if(!raw)return;
   const d=JSON.parse(raw);
@@ -314,7 +314,7 @@ function loadState(){
   if(Array.isArray(d.L))L=d.L;
  }catch(e){}
 }
-$('gkey').oninput=()=>{try{localStorage.setItem(KEY_GROQ,$('gkey').value.trim())}catch(e){}};
+$('gkey').oninput=()=>{try{localStorage.setItem(KEY_GEMINI,$('gkey').value.trim())}catch(e){}};
 
 // ---------- медиа
 $('vf').onchange=e=>{const f=e.target.files[0];if(!f)return;videoFile=f;V.src=URL.createObjectURL(f);hasV=true;info()};
@@ -353,28 +353,58 @@ setInterval(()=>{
 },200);
 $('seek').oninput=e=>{const m=master();if(m&&m.duration)seekTo(e.target.value/1000*m.duration)};
 
-// ---------- ИИ: распознавание аудио и автоперевод на русский
+// ---------- Google Gemini API: распознавание аудио и автоперевод на русский
+function fileToBase64(file){
+ return new Promise((resolve,reject)=>{
+  const fr=new FileReader();
+  fr.onload=()=>{
+   const s=String(fr.result||'');
+   const idx=s.indexOf(',');
+   resolve(idx>=0?s.slice(idx+1):s);
+  };
+  fr.onerror=()=>reject(new Error('Не удалось прочитать файл'));
+  fr.readAsDataURL(file);
+ });
+}
+function guessMime(file){
+ if(file.type&&file.type!=='application/octet-stream')return file.type;
+ const n=(file.name||'').toLowerCase();
+ if(n.endsWith('.mp3'))return 'audio/mp3';
+ if(n.endsWith('.m4a')||n.endsWith('.aac'))return 'audio/mp4';
+ if(n.endsWith('.wav'))return 'audio/wav';
+ if(n.endsWith('.ogg'))return 'audio/ogg';
+ if(n.endsWith('.flac'))return 'audio/flac';
+ if(n.endsWith('.mp4')||n.endsWith('.mov'))return 'video/mp4';
+ return 'audio/mp3';
+}
+async function callGemini(key,parts,json=true){
+ const url=`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+ const body={
+  contents:[{parts}],
+  generationConfig:{temperature:0.2,...(json?{responseMimeType:'application/json'}:{})}
+ };
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!r.ok){
+  let err='';
+  try{const j=await r.json();err=j.error&&j.error.message?j.error.message:JSON.stringify(j)}catch(e){err=await r.text()}
+  throw new Error(`Gemini API (${r.status}): ${err.slice(0,150)}`);
+ }
+ const d=await r.json();
+ const txt=d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts&&d.candidates[0].content.parts[0].text;
+ if(!txt)throw new Error('Пустой ответ от Gemini');
+ return txt.trim();
+}
+
 async function translateLines(lines){
  const key=$('gkey').value.trim();
  if(key){
-  aiMsg('Перевожу на русский через ИИ…');
-  const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
-   method:'POST',
-   headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
-   body:JSON.stringify({
-    model:'llama-3.3-70b-versatile',
-    temperature:0.2,
-    messages:[
-     {role:'system',content:'Ты переводчик субтитров песен. Переведи каждую строку на естественный русский язык. Верни строго столько же строк, в том же порядке, без нумерации и комментариев.'},
-     {role:'user',content:lines.join('\n')}
-    ]
-   })
-  });
-  if(res.ok){
-   const data=await res.json();
-   const out=data.choices[0].message.content.trim().split('\n').map(s=>s.trim()).filter(Boolean);
-   if(out.length===lines.length)return out;
-  }
+  aiMsg('Перевожу на русский через Google Gemini…');
+  try{
+   const prompt='Переведи каждую строку из JSON-массива на естественный, живой русский язык (для субтитров песни). Верни строго JSON-массив строк той же длины и в том же порядке.\n\n'+JSON.stringify(lines);
+   const raw=await callGemini(key,[{text:prompt}],true);
+   const arr=JSON.parse(raw);
+   if(Array.isArray(arr)&&arr.length===lines.length)return arr.map(String);
+  }catch(e){}
  }
  // Бесплатный перевод без ключа (пачками по 12 строк)
  aiMsg('Перевожу на русский…');
@@ -410,32 +440,28 @@ $('asr').onclick=async()=>{
  const file=audioFile||videoFile;
  if(!file)return aiMsg('Сначала выберите аудио (MP3/M4A) или видео в блоке «1. Медиа».');
  const key=$('gkey').value.trim();
- if(!key)return aiMsg('Откройте «Настройка ИИ-распознавания» ниже и вставьте бесплатный ключ Groq API (console.groq.com).');
- if(file.size>25*1024*1024)return aiMsg('Файл больше 25 МБ — выберите отдельный MP3/M4A.');
+ if(!key)return aiMsg('Откройте «Настройка ИИ (Google Gemini API ключ)» и вставьте ключ с aistudio.google.com/apikey');
+ if(file.size>15*1024*1024)return aiMsg('Файл больше 15 МБ — загрузите отдельный MP3 или M4A.');
  $('asr').disabled=true;$('tr').disabled=true;
- aiMsg('Отправляю аудио на распознавание (Whisper)…');
+ aiMsg('Отправляю аудио в Google Gemini (обычно 10–30 сек)…');
  try{
-  const fd=new FormData();
-  fd.append('file',file,file.name||'audio.mp3');
-  fd.append('model','whisper-large-v3');
-  fd.append('response_format','verbose_json');
-  const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
-   method:'POST',
-   headers:{'Authorization':'Bearer '+key},
-   body:fd
-  });
-  if(!r.ok){
-   const err=await r.text();
-   throw new Error('API '+r.status+': '+err.slice(0,120));
-  }
-  const d=await r.json();
-  const segs=(d.segments||[]).filter(s=>s.text&&s.text.trim());
-  if(!segs.length)throw new Error('Речь в аудио не распознана');
-  let texts=segs.map(s=>s.text.trim());
-  if($('autotr').checked){
-   texts=await translateLines(texts);
-  }
-  L=segs.map((s,i)=>({x:texts[i]||s.text.trim(),t:s.start,e:s.end}));
+  const b64=await fileToBase64(file);
+  const mime=guessMime(file);
+  const needRu=$('autotr').checked;
+  const prompt=needRu
+   ?'Внимательно прослушай аудио от начала до конца. Распознай все спетые или сказанные строки на любом языке с точными таймкодами начала (t) и конца (e) в секундах (числа, например 12.4) и сразу переведи каждую строку на естественный русский язык для субтитров. Верни ТОЛЬКО JSON-массив объектов вида [{"t":3.2,"e":6.5,"x":"русский текст строки"}]. Не добавляй инструментальные паузы и лишние комментарии.'
+   :'Внимательно прослушай аудио от начала до конца. Распознай все спетые или сказанные строки на языке оригинала с точными таймкодами начала (t) и конца (e) в секундах (числа, например 12.4). Верни ТОЛЬКО JSON-массив объектов вида [{"t":3.2,"e":6.5,"x":"текст строки"}]. Не добавляй инструментальные паузы и лишние комментарии.';
+  const raw=await callGemini(key,[
+   {inline_data:{mime_type:mime,data:b64}},
+   {text:prompt}
+  ],true);
+  const arr=JSON.parse(raw);
+  if(!Array.isArray(arr)||!arr.length)throw new Error('Речь в аудио не распознана');
+  L=arr.map(item=>({
+   x:String(item.x||'').trim(),
+   t:typeof item.t==='number'?item.t:parse(String(item.t||'')),
+   e:typeof item.e==='number'?item.e:parse(String(item.e||''))
+  })).filter(item=>item.x);
   $('tx').value=L.map(l=>l.x).join('\n');
   rl();saveState();
   aiMsg(`Готово! Распознано ${L.length} строк с таймкодами.`);
