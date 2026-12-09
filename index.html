@@ -13,18 +13,32 @@ body{margin:0;background:#111114;color:#eee;font:16px/1.4 -apple-system,system-u
 h2{font-size:13px;margin:0 0 8px;color:#9a9aa5;text-transform:uppercase;letter-spacing:.04em}
 button,.btn{background:#7c6cff;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;min-height:44px;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none}
 button.sec,.btn.sec{background:#2c2c33;border:1px solid #444}
+button.sec.on{background:#3b3570;border-color:#7c6cff}
 button.danger{background:#d94848}
 button.sm{padding:6px 10px;min-height:36px}
 button:disabled{opacity:.45}
 .ico{width:18px;height:18px;flex-shrink:0;display:inline-block}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
-canvas{width:100%;display:block;background:#000;border-radius:10px}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;margin:6px 0;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#7c6cff;margin:0}
+
+/* Сцена с линейками как в Keynote */
+.stage{display:grid;grid-template-columns:22px 1fr;grid-template-rows:22px 1fr;background:#18181d;border-radius:10px;overflow:hidden;border:1px solid #333}
+.stage.noruler{grid-template-columns:0 1fr;grid-template-rows:0 1fr;border:0}
+.stage.noruler .rc,.stage.noruler .rt,.stage.noruler .rl,.stage.noruler #guide{display:none}
+.rc{background:#222228;border-right:1px solid #383842;border-bottom:1px solid #383842}
+.rt{width:100%;height:22px;display:block;background:#222228;border-bottom:1px solid #383842}
+.rl{width:22px;height:100%;display:block;background:#222228;border-right:1px solid #383842}
+.cvwrap{position:relative;width:100%;background:#000}
+#cv{width:100%;display:block;background:#000}
+#guide{position:absolute;left:0;right:0;height:1px;background:rgba(245,210,70,.85);pointer-events:none;box-shadow:0 0 4px rgba(0,0,0,.8)}
+
 textarea,input,select{background:#111114;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font:inherit;width:100%}
 textarea{min-height:130px}
 label{display:block;font-size:14px;margin-top:12px}
 label b{float:right;font-weight:500;color:#b8b8c4}
 
-/* Крупные ползунки для сенсорного экрана */
+/* Крупные ползунки */
 input[type=range]{
  -webkit-appearance:none;appearance:none;width:100%;height:34px;
  background:transparent;border:0;padding:0;margin:4px 0;cursor:pointer
@@ -54,17 +68,31 @@ input[type=range]::-moz-range-thumb{
 .hint{font-size:13px;color:#9a9aa5;margin:6px 0 0}
 progress{width:100%;height:10px;accent-color:#7c6cff}
 a.dl{display:flex;width:100%;margin-top:8px}
+details{margin-top:8px;background:#16161b;border:1px solid #333;border-radius:10px;padding:8px 10px}
+summary{cursor:pointer;font-size:14px;color:#b8b8c4;font-weight:500}
 </style>
 </head>
 <body>
 <div class="wrap">
 <div class="pv">
  <div class="card">
-  <canvas id="cv" width="1280" height="720"></canvas>
+  <div id="stage" class="stage">
+   <div class="rc"></div>
+   <canvas id="rt" class="rt"></canvas>
+   <canvas id="rl" class="rl"></canvas>
+   <div class="cvwrap">
+    <canvas id="cv" width="1280" height="720"></canvas>
+    <div id="guide"></div>
+   </div>
+  </div>
   <div class="row">
    <button id="pp" class="sec" aria-label="Воспроизвести или пауза"></button>
    <input id="seek" type="range" min="0" max="1000" value="0" style="flex:1;width:auto">
    <span id="tm">0:00</span>
+   <button id="rtog" class="sec sm on" title="Показать или скрыть линейку">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3v12h18V6zM7 6v4M11 6v3M15 6v4M19 6v3"/></svg>
+    Линейка
+   </button>
   </div>
  </div>
  <div class="card">
@@ -96,9 +124,26 @@ a.dl{display:flex;width:100%;margin-top:8px}
  </div>
 
  <div class="card">
-  <h2>2. Текст</h2>
+  <h2>2. Текст и ИИ-субтитры</h2>
   <textarea id="tx" placeholder="Вставьте текст песни — каждая строчка с новой строки"></textarea>
   <div class="row">
+   <button id="asr">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    Из аудио в текст
+   </button>
+   <button id="tr" class="sec">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1"/><path d="M22 22l-5-10-5 10M14 18h6"/></svg>
+    Автоперевод → RU
+   </button>
+  </div>
+  <label class="chk"><input id="autotr" type="checkbox" checked> Сразу переводить распознанное аудио на русский</label>
+  <details>
+   <summary>Настройка ИИ-распознавания (Groq API ключ)</summary>
+   <input id="gkey" type="password" placeholder="Вставьте бесплатный ключ gsk_... с console.groq.com" style="margin-top:8px">
+   <p class="hint">Ключ хранится только в вашем браузере. Нужен для распознавания аудиофайлов (Whisper Large v3, до 25 МБ) с автотаймкодами.</p>
+  </details>
+  <p class="hint" id="aist"></p>
+  <div class="row" style="margin-top:10px">
    <label class="btn sec" style="margin:0">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
     Импорт .srt<input id="sf" type="file" accept=".srt,text/plain" hidden>
@@ -165,6 +210,7 @@ const V=document.createElement('video'),A=document.createElement('audio');
 for(const e of[V,A]){e.preload='auto';e.playsInline=true;e.style.cssText='position:fixed;left:-9999px;width:2px;height:2px';document.body.appendChild(e)}
 V.muted=true;V.loop=true;
 const STORE_KEY='karaoke_app_state_v1';
+const KEY_GROQ='karaoke_groq_key_v1';
 const ICO={
  play:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
  pause:'<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
@@ -176,6 +222,7 @@ $('pp').innerHTML=ICO.play;
 $('exp').innerHTML=ICO.rec+' Записать и скачать видео';
 
 let L=[],sy=-1,rec=false,mrRef=null,AC,hasV=false,hasA=false,lastPlaying=null;
+let audioFile=null,videoFile=null,showRuler=true;
 const S={md:'k',ad:.25,sz:5.5,mg:18,un:.4,ac:.85,sh:.6};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const fmt=t=>t==null?'':Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
@@ -187,6 +234,49 @@ const parse=s=>{s=s.trim();if(!s)return null;const p=s.split(':'),n=p.length>1?(
 const master=()=>hasA?A:(hasV?V:null);
 const useV=()=>$('bgm').value==='v'&&hasV;
 function msg(t){$('st').textContent=t}
+function aiMsg(t){$('aist').textContent=t}
+
+// ---------- линейка как в Keynote (0 по центру, 10..50 в обе стороны)
+function drawRulers(){
+ if(!showRuler)return;
+ const dpr=window.devicePixelRatio||1;
+ const rt=$('rt'),rl=$('rl'),w=rt.clientWidth,h=rl.clientHeight;
+ if(!w||!h)return;
+
+ rt.width=Math.round(w*dpr);rt.height=Math.round(22*dpr);
+ const ct=rt.getContext('2d');ct.scale(dpr,dpr);
+ ct.clearRect(0,0,w,22);
+ ct.strokeStyle='#666673';ct.fillStyle='#b8b8c4';ct.font='10px -apple-system,system-ui,sans-serif';ct.textAlign='center';
+ for(let p=0;p<=100;p+=2){
+  const x=p/100*w,dist=Math.abs(p-50),major=dist%10===0,mid=dist%5===0;
+  ct.beginPath();ct.moveTo(x,22);ct.lineTo(x,major?11:(mid?15:18));ct.stroke();
+  if(major&&p>2&&p<98)ct.fillText(String(dist),x,9);
+ }
+
+ rl.width=Math.round(22*dpr);rl.height=Math.round(h*dpr);
+ const cl=rl.getContext('2d');cl.scale(dpr,dpr);
+ cl.clearRect(0,0,22,h);
+ cl.strokeStyle='#666673';cl.fillStyle='#b8b8c4';cl.font='10px -apple-system,system-ui,sans-serif';cl.textAlign='center';
+ for(let p=0;p<=100;p+=2){
+  const y=p/100*h,dist=Math.abs(p-50),major=dist%10===0,mid=dist%5===0;
+  cl.beginPath();cl.moveTo(22,y);cl.lineTo(major?11:(mid?15:18),y);cl.stroke();
+  if(major&&p>2&&p<98){
+   cl.save();cl.translate(8,y+3);cl.fillText(String(dist),0,0);cl.restore();
+  }
+ }
+ // Жёлтая метка текущего отступа снизу
+ const gy=(1-S.mg/100)*h;
+ cl.fillStyle='#f5d246';cl.fillRect(0,gy-1.5,22,3);
+ $('guide').style.top=(100-S.mg)+'%';
+}
+$('rtog').onclick=()=>{
+ showRuler=!showRuler;
+ $('stage').classList.toggle('noruler',!showRuler);
+ $('rtog').classList.toggle('on',showRuler);
+ if(showRuler)requestAnimationFrame(drawRulers);
+ saveState();
+};
+addEventListener('resize',()=>requestAnimationFrame(drawRulers));
 
 // ---------- автосохранение
 function saveState(){
@@ -195,6 +285,7 @@ function saveState(){
    tx:$('tx').value,
    L:L,
    bgm:$('bgm').value,
+   ruler:showRuler,
    style:{md:$('md').value,ad:$('ad').value,sz:$('sz').value,mg:$('mg').value,ac:$('ac').value,un:$('un').value,sh:$('sh').value}
   };
   localStorage.setItem(STORE_KEY,JSON.stringify(data));
@@ -204,10 +295,16 @@ function saveState(){
 }
 function loadState(){
  try{
+  const gk=localStorage.getItem(KEY_GROQ);if(gk)$('gkey').value=gk;
   const raw=localStorage.getItem(STORE_KEY);
   if(!raw)return;
   const d=JSON.parse(raw);
   if(d.bgm)$('bgm').value=d.bgm;
+  if(typeof d.ruler==='boolean'){
+   showRuler=d.ruler;
+   $('stage').classList.toggle('noruler',!showRuler);
+   $('rtog').classList.toggle('on',showRuler);
+  }
   if(d.style){
    for(const k of['md','ad','sz','mg','ac','un','sh']){
     if(d.style[k]!=null&&$(k))$(k).value=d.style[k];
@@ -217,10 +314,11 @@ function loadState(){
   if(Array.isArray(d.L))L=d.L;
  }catch(e){}
 }
+$('gkey').oninput=()=>{try{localStorage.setItem(KEY_GROQ,$('gkey').value.trim())}catch(e){}};
 
 // ---------- медиа
-$('vf').onchange=e=>{const f=e.target.files[0];if(!f)return;V.src=URL.createObjectURL(f);hasV=true;info()};
-$('af').onchange=e=>{const f=e.target.files[0];if(!f)return;A.src=URL.createObjectURL(f);hasA=true;info()};
+$('vf').onchange=e=>{const f=e.target.files[0];if(!f)return;videoFile=f;V.src=URL.createObjectURL(f);hasV=true;info()};
+$('af').onchange=e=>{const f=e.target.files[0];if(!f)return;audioFile=f;A.src=URL.createObjectURL(f);hasA=true;info()};
 V.onloadedmetadata=()=>{size();info()};A.onloadedmetadata=info;
 $('bgm').onchange=()=>{size();saveState()};
 function info(){$('mi').textContent=(hasV?'Видео: загружено · ':'Видео: нет · ')+(hasA?'Аудио: загружено':'Аудио: нет')+(hasA?'':hasV?' (звук возьмётся из видео)':'');upd(false)}
@@ -228,6 +326,7 @@ function size(){
  let w=1280,h=720;
  if(useV()&&V.videoWidth){const k=Math.min(1,1280/Math.max(V.videoWidth,V.videoHeight));w=Math.round(V.videoWidth*k/2)*2;h=Math.round(V.videoHeight*k/2)*2}
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ requestAnimationFrame(drawRulers);
 }
 function node(m){
  AC=AC||new(window.AudioContext||window.webkitAudioContext)();
@@ -253,6 +352,97 @@ setInterval(()=>{
  if(playing!==lastPlaying){lastPlaying=playing;$('pp').innerHTML=playing?ICO.pause:ICO.play}
 },200);
 $('seek').oninput=e=>{const m=master();if(m&&m.duration)seekTo(e.target.value/1000*m.duration)};
+
+// ---------- ИИ: распознавание аудио и автоперевод на русский
+async function translateLines(lines){
+ const key=$('gkey').value.trim();
+ if(key){
+  aiMsg('Перевожу на русский через ИИ…');
+  const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+   method:'POST',
+   headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
+   body:JSON.stringify({
+    model:'llama-3.3-70b-versatile',
+    temperature:0.2,
+    messages:[
+     {role:'system',content:'Ты переводчик субтитров песен. Переведи каждую строку на естественный русский язык. Верни строго столько же строк, в том же порядке, без нумерации и комментариев.'},
+     {role:'user',content:lines.join('\n')}
+    ]
+   })
+  });
+  if(res.ok){
+   const data=await res.json();
+   const out=data.choices[0].message.content.trim().split('\n').map(s=>s.trim()).filter(Boolean);
+   if(out.length===lines.length)return out;
+  }
+ }
+ // Бесплатный перевод без ключа (пачками по 12 строк)
+ aiMsg('Перевожу на русский…');
+ const out=[];
+ for(let i=0;i<lines.length;i+=12){
+  const chunk=lines.slice(i,i+12);
+  const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t&q='+encodeURIComponent(chunk.join('\n'));
+  const r=await fetch(url);
+  if(!r.ok)throw new Error('Ошибка переводчика');
+  const d=await r.json();
+  const joined=d[0].map(x=>x[0]).join('');
+  const parts=joined.split('\n').map(s=>s.trim());
+  for(let j=0;j<chunk.length;j++)out.push(parts[j]||chunk[j]);
+ }
+ return out;
+}
+
+$('tr').onclick=async()=>{
+ if(!L.length)return aiMsg('Сначала вставьте текст или распознайте аудио.');
+ $('tr').disabled=true;
+ try{
+  const tr=await translateLines(L.map(l=>l.x));
+  L.forEach((l,i)=>l.x=tr[i]||l.x);
+  $('tx').value=L.map(l=>l.x).join('\n');
+  rl();saveState();
+  aiMsg('Готово! Текст переведён на русский.');
+ }catch(e){
+  aiMsg('Не удалось перевести: '+e.message);
+ }finally{$('tr').disabled=false}
+};
+
+$('asr').onclick=async()=>{
+ const file=audioFile||videoFile;
+ if(!file)return aiMsg('Сначала выберите аудио (MP3/M4A) или видео в блоке «1. Медиа».');
+ const key=$('gkey').value.trim();
+ if(!key)return aiMsg('Откройте «Настройка ИИ-распознавания» ниже и вставьте бесплатный ключ Groq API (console.groq.com).');
+ if(file.size>25*1024*1024)return aiMsg('Файл больше 25 МБ — выберите отдельный MP3/M4A.');
+ $('asr').disabled=true;$('tr').disabled=true;
+ aiMsg('Отправляю аудио на распознавание (Whisper)…');
+ try{
+  const fd=new FormData();
+  fd.append('file',file,file.name||'audio.mp3');
+  fd.append('model','whisper-large-v3');
+  fd.append('response_format','verbose_json');
+  const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
+   method:'POST',
+   headers:{'Authorization':'Bearer '+key},
+   body:fd
+  });
+  if(!r.ok){
+   const err=await r.text();
+   throw new Error('API '+r.status+': '+err.slice(0,120));
+  }
+  const d=await r.json();
+  const segs=(d.segments||[]).filter(s=>s.text&&s.text.trim());
+  if(!segs.length)throw new Error('Речь в аудио не распознана');
+  let texts=segs.map(s=>s.text.trim());
+  if($('autotr').checked){
+   texts=await translateLines(texts);
+  }
+  L=segs.map((s,i)=>({x:texts[i]||s.text.trim(),t:s.start,e:s.end}));
+  $('tx').value=L.map(l=>l.x).join('\n');
+  rl();saveState();
+  aiMsg(`Готово! Распознано ${L.length} строк с таймкодами.`);
+ }catch(e){
+  aiMsg('Ошибка распознавания: '+e.message);
+ }finally{$('asr').disabled=false;$('tr').disabled=false}
+};
 
 // ---------- текст и SRT
 function fromText(){
@@ -354,6 +544,7 @@ function upd(doSave=true){
  $('v4').textContent=Math.round(S.ac*100)+'%';
  $('v5').textContent=Math.round(S.sh*100)+'%';
  $('v6').textContent=S.ad.toFixed(2)+' с';
+ drawRulers();
  if(doSave)saveState();
 }
 ['md','ad','sz','mg','un','ac','sh'].forEach(i=>$(i).oninput=()=>upd(true));
@@ -362,6 +553,7 @@ loadState();
 upd(false);
 rl();
 saveState();
+setTimeout(drawRulers,100);
 
 // ---------- отрисовка
 function active(now,dur){
